@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iron Works Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caladea:wght@400;700&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped operations product, calm and exact
+   IDEA a building's incident board, like a duty log behind the security desk
+   PICTURE the live ticket board and timeline; the Iron Works replay side by side
+   COLOUR white ground, black ink, coral for overdue and escalation, green only for resolved
+   TYPE Caladea headings + Carlito text (UNCORP brand)
+   LAYOUT top bar with views; board list left, ticket right; stacks under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101112);--ink:light-dark(#111111,#f1f1f1);--mute:light-dark(#5e5e5e,#a6a6a6);--line:light-dark(#dcdcdc,#2f3133);--soft:light-dark(#f4f4f3,#1a1b1d);--hot:light-dark(#d9432b,#ff6a52);--ok:light-dark(#1f7a4a,#4cc287);--inv:light-dark(#ffffff,#101112)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Carlito,Calibri,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Caladea,Cambria,Georgia,serif;margin:0;line-height:1.1;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px max(4vw,16px);border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand b{font-family:Caladea,serif;font-size:22px}
+.brand span{color:var(--mute);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+nav a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--inv);border-color:var(--ink)}
+main{padding:20px max(4vw,16px) 40px;max-width:1280px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px;margin-bottom:16px}
+.head h1{font-size:clamp(28px,4vw,40px)}
+.head p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+.note{font-size:13px;color:var(--mute)}
+.btn{border:1.5px solid var(--ink);background:var(--bg);padding:9px 14px;border-radius:8px;min-height:42px}
+.btn.solid{background:var(--ink);color:var(--inv)}
+.btn.hot{border-color:var(--hot);color:var(--hot)}
+.btn:focus-visible,nav a:focus-visible,.card:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+/* board */
+.board{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.list{display:grid;gap:10px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--inv);border-color:var(--ink)}
+.card{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px}
+.card[aria-current=true]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.card .row{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.card h3{font-size:17px;margin:4px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.tag.em{color:var(--hot)}.tag.ok{color:var(--ok)}.tag.n{color:var(--mute)}
+.due{white-space:nowrap}.due.late{color:var(--hot);font-weight:700}
+.panel{border:1.5px solid var(--ink);border-radius:12px;padding:18px}
+.panel h2{font-size:26px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;margin:14px 0;padding:12px 0;border-block:1px solid var(--line)}
+.meta div{font-size:14px}.meta small{display:block;color:var(--mute);font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.sec{font-family:Caladea,serif;font-size:18px;margin:16px 0 8px}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.check label{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.check input{width:20px;height:20px;margin-top:1px;accent-color:#111}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--ink);display:grid;gap:10px}
+.tl li{position:relative;padding-left:16px;font-size:15px}
+.tl li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.tl li.hot::before{background:var(--hot);border-color:var(--hot)}
+.tl li.ok::before{background:var(--ok);border-color:var(--ok)}
+.tl time{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+.act{display:grid;gap:8px;margin-top:8px}
+.act .bar{display:flex;flex-wrap:wrap;gap:8px}
+textarea,input[type=text],select{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font-size:16px}
+textarea{min-height:76px;resize:vertical}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+/* replay */
+.rp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.col{border-radius:12px;padding:18px}
+.col.was{background:var(--soft)}
+.col.kazu{border:2px solid var(--ink)}
+.col h2{font-size:24px;margin-bottom:4px}
+.col>p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.score div{border-top:2px solid var(--ink);padding-top:8px}
+.score b{display:block;font-family:Caladea,serif;font-size:clamp(26px,3.5vw,34px);line-height:1.1}
+.score span{font-size:14px;color:var(--mute)}
+/* resident */
+.resgrid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+.phone{border:2px solid var(--ink);border-radius:34px;padding:14px;max-width:380px;background:var(--bg)}
+.screen{border-radius:22px;background:var(--soft);padding:16px;min-height:600px}
+.sb{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:12px}
+.banner{background:var(--hot);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
+.banner.ok{background:var(--ok)}
+.banner b{font-family:Caladea,serif;font-size:20px;display:block}
+.rcard{background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}
+.rcard h3{font-size:17px;margin-bottom:4px}
+.rcard p{margin:4px 0;font-size:14px}
+.side h2{font-size:24px;margin-bottom:8px}
+.side ul{padding-left:18px;margin:0 0 16px}
+/* trustee */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.report{margin-top:18px;border:1.5px solid var(--ink);border-radius:12px;padding:18px;white-space:pre-wrap;font-size:15px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--inv);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@media(max-width:760px){.board,.rp,.resgrid,.two{grid-template-columns:minmax(0,1fr)}nav{margin-left:0}.screen{min-height:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>UNCORP</b><span>The Iron Works · demo prepared for Lime Property Management</span></div>
+  <nav aria-label="Views">
+    <a href="#replay">Last week, replayed</a>
+    <a href="#tickets">Ticket log</a>
+    <a href="#residents">Residents</a>
+    <a href="#trustees">Trustees</a>
+  </nav>
+</header>
+<main>
+<section class="view" id="v-replay">
+  <div class="head"><div><h1>The Iron Works water outage, replayed</h1><p>The repair still depended on the City and its contractor. What changes is everything around it: who owns the problem, how it is logged, and what residents and trustees can see.</p></div></div>
+  <div class="score" id="score"></div>
+  <div class="rp">
+    <div class="col was"><h2>What happened</h2><p>From the building's notices and residents' messages.</p><ol class="tl" id="was"></ol></div>
+    <div class="col kazu"><h2>With the system</h2><p>Same fault, same City. Illustrative timeline.</p><ol class="tl" id="with"></ol></div>
+  </div>
+  <p class="note" style="margin-top:14px">Demo built on public notices from the building. Times on the right are illustrative.</p>
+</section>
+
+<section class="view" id="v-tickets">
+  <div class="head"><div><h1>Ticket log</h1><p>Every problem has one owner, a backup, a deadline for the next update and a full record.</p></div><button class="btn solid" id="newBtn" type="button">New ticket</button></div>
+  <div class="board">
+    <div>
+      <div class="filters" id="filters"><button type="button" data-f="open" aria-pressed="true">Open</button><button type="button" data-f="all" aria-pressed="false">All</button></div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="panel" id="detail"></div>
+  </div>
+</section>
+
+<section class="view" id="v-residents">
+  <div class="head"><div><h1>What residents see</h1><p>One status page per building, reached by a QR code in the lift and lobby. No app to install.</p></div></div>
+  <div class="resgrid">
+    <div class="phone"><div class="screen" id="phone"></div></div>
+    <div class="side">
+      <h2>Report a problem</h2>
+      <form id="repForm" class="act">
+        <label class="f" for="rTitle">What's wrong?<input type="text" id="rTitle" placeholder="e.g. No water on level 3" required></label>
+        <label class="f" for="rWhere">Where?<input type="text" id="rWhere" placeholder="Unit or area"></label>
+        <label class="f" for="rCat">Type<select id="rCat"><option>Water</option><option>Electricity</option><option>Lift</option><option>Security or access</option><option>Other</option></select></label>
+        <div class="bar"><button class="btn solid" type="submit">Send report</button></div>
+      </form>
+      <p class="note">A report becomes a ticket with an owner straight away. Try it, then open the ticket log.</p>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-trustees">
+  <div class="head"><div><h1>Trustee record</h1><p>Every incident, how fast it was owned and resolved, and every update sent. The managing agent owns this record.</p></div><button class="btn" id="copyBtn" type="button">Copy report</button></div>
+  <div class="score" id="tscore"></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Ticket</th><th>Problem</th><th>Status</th><th class="num">Owned in</th><th class="num">Updates</th><th class="num">Escalations</th></tr></thead><tbody id="trows"></tbody></table></div>
+  <div class="report" id="report"></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const LADDER=['Building manager','Portfolio manager','Senior management','Ward councillor'];
+const NOW=new Date('2026-12-02T09:00:00');
+const fmt=d=>new Date(d).toLocaleString('en-ZA',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let seq=1046;
+const tickets=[
+ {id:'T-1042',title:'Building water outage (City supply fault)',cat:'Water',pri:'Emergency',status:'Waiting on City',owner:'Portfolio manager',backup:'Senior management',esc:2,opened:'2026-11-29T07:10',ownedMin:30,cityRef:'9123840170',contractor:'Martin & East',next:'2026-12-02T08:00',
+  checks:[['Urgency logged as emergency (no water to building)',true],['City reference checked against call centre',true],['Contractor and ETA confirmed',true],['Residents notified, next update set',true],['Trustees informed',true]],
+  log:[['2026-11-29T07:10','Reported by resident via QR code. Auto-assigned to building manager.',''],['2026-11-29T07:40','No response in 30 min. Handed to backup: portfolio manager.','hot'],['2026-11-29T08:00','Logged with City as emergency. Reference 9123840170 checked.',''],['2026-11-29T08:05','Status page live. Next update due 12:00.',''],['2026-11-29T16:00','City still not on site. Escalated to senior management.','hot'],['2026-11-30T12:17','Water restored by Martin & East. Tanks refilling.','ok'],['2026-12-01T13:07','Tanks at 50%, low pressure. Ticket reopened. Contractor chased.','hot']],
+  updates:6},
+ {id:'T-1043',title:'Low pressure on upper floors',cat:'Water',pri:'High',status:'In progress',owner:'Building manager',backup:'Portfolio manager',esc:0,opened:'2026-12-01T13:10',ownedMin:5,cityRef:'',contractor:'Pump service contractor',next:'2026-12-02T12:00',
+  checks:[['Urgency set',true],['Contractor and ETA confirmed',false],['Residents notified, next update set',true]],
+  log:[['2026-12-01T13:10','Opened from T-1042 after tanks fell to 50%.',''],['2026-12-01T13:15','Pumps and heat pump in safe mode. Pump contractor called.','']],updates:2},
+ {id:'T-1040',title:'Lift 2 noisy between floors 2 and 3',cat:'Lift',pri:'Normal',status:'Booked',owner:'Building manager',backup:'Portfolio manager',esc:0,opened:'2026-11-26T10:20',ownedMin:15,cityRef:'',contractor:'Lift contractor',next:'2026-12-03T10:00',
+  checks:[['Contractor booked',true],['Residents notified',true]],log:[['2026-11-26T10:20','Reported by security.',''],['2026-11-26T10:35','Lift contractor booked for 3 Dec.','']],updates:1},
+ {id:'T-1039',title:'Basement gate slow to close',cat:'Security or access',pri:'High',status:'Resolved',owner:'Building manager',backup:'Portfolio manager',esc:0,opened:'2026-11-24T18:05',ownedMin:10,cityRef:'',contractor:'Gate contractor',next:'',closed:'2026-11-25T11:30',
+  checks:[['Security informed',true],['Contractor booked',true],['Residents notified',true]],log:[['2026-11-24T18:05','Reported by security.',''],['2026-11-25T11:30','Gate motor serviced. Closed.','ok']],updates:2}
+];
+let sel='T-1042',filter='open';
+const isOpen=t=>t.status!=='Resolved';
+const late=t=>t.next&&isOpen(t)&&new Date(t.next)<NOW;
+const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)};
+const priTag=t=>t.status==='Resolved'?'<span class="tag ok">Resolved</span>':`<span class="tag ${t.pri==='Emergency'?'em':'n'}">${esc(t.pri)}</span>`;
+
+function renderList(){
+ const rows=tickets.filter(t=>filter==='all'||isOpen(t));
+ $('list').innerHTML=rows.length?rows.map(t=>`<button type="button" class="card" data-id="${esc(t.id)}" aria-current="${t.id===sel}"><div class="row"><span>${esc(t.id)} · ${esc(t.cat)}</span>${priTag(t)}</div><h3>${esc(t.title)}</h3><div class="row"><span>${esc(t.owner)}</span><span class="due ${late(t)?'late':''}">${t.next&&isOpen(t)?(late(t)?'Update overdue':'Next update '+fmt(t.next)):esc(t.status)}</span></div></button>`).join(''):'<p class="note">No open tickets.</p>';
+}
+function renderDetail(){
+ const t=tickets.find(x=>x.id===sel);if(!t){$('detail').innerHTML='<p>Select a ticket.</p>';return}
+ $('detail').innerHTML=`<div class="row" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="note">${esc(t.id)} · opened ${fmt(t.opened)}</span>${priTag(t)}</div>
+ <h2 style="margin-top:6px">${esc(t.title)}</h2>
+ <div class="meta"><div><small>Owner</small>${esc(t.owner)}</div><div><small>Backup</small>${esc(t.backup)}</div><div><small>Status</small>${esc(t.status)}</div><div><small>Escalated to</small>${esc(LADDER[t.esc])}</div><div><small>City reference</small>${t.cityRef?esc(t.cityRef):'None'}</div><div><small>Next update</small><span class="due ${late(t)?'late':''}">${t.next&&isOpen(t)?fmt(t.next):'None'}</span></div></div>
+ <div class="two"><div><div class="sec">Fault-logging checklist</div><ul class="check">${t.checks.map((c,i)=>`<li><label><input type="checkbox" data-c="${i}" ${c[1]?'checked':''}>${esc(c[0])}</label></li>`).join('')}</ul>
+ <div class="sec">Act</div><div class="act"><label class="f" for="upd">Update to residents<textarea id="upd" placeholder="What's happening, and when the next update is"></textarea></label>
+ <div class="bar"><button class="btn solid" type="button" id="postBtn">Post update</button><button class="btn hot" type="button" id="escBtn" ${t.esc>=LADDER.length-1||!isOpen(t)?'disabled':''}>Escalate</button><button class="btn" type="button" id="handBtn">Hand to backup</button><button class="btn" type="button" id="closeBtn">${isOpen(t)?'Resolve':'Reopen'}</button></div></div></div>
+ <div><div class="sec">Timeline</div><ol class="tl">${t.log.map(l=>`<li class="${esc(l[2])}"><time>${fmt(l[0])}</time>${esc(l[1])}</li>`).join('')}</ol></div></div>`;
+}
+const iso=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())};
+let tick=0;function stamp(){tick++;return iso(new Date(NOW.getTime()+tick*60000))}
+function act(fn,msg){const t=tickets.find(x=>x.id===sel);fn(t);renderAll();toast(msg)}
+$('list').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;sel=c.dataset.id;renderList();renderDetail()});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;[...$('filters').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
+$('detail').addEventListener('change',e=>{const i=e.target.dataset.c;if(i===undefined)return;const t=tickets.find(x=>x.id===sel);t.checks[i][1]=e.target.checked});
+$('detail').addEventListener('click',e=>{
+ const id=e.target.id;
+ if(id==='postBtn'){const v=$('upd').value.trim();if(!v){$('upd').focus();return}act(t=>{t.log.push([stamp(),'Update to residents: '+v,'']);t.updates++;t.next=iso(new Date(NOW.getTime()+4*3600000))},'Posted to the residents page')}
+ if(id==='escBtn')act(t=>{t.esc=Math.min(t.esc+1,LADDER.length-1);t.log.push([stamp(),'Escalated to '+LADDER[t.esc]+'.','hot'])},'Escalated');
+ if(id==='handBtn')act(t=>{[t.owner,t.backup]=[t.backup,t.owner];t.log.push([stamp(),'Handed over to '+t.owner+'.',''])},'Handed over');
+ if(id==='closeBtn')act(t=>{if(isOpen(t)){t.status='Resolved';t.closed=stamp();t.log.push([stamp(),'Resolved and closed.','ok'])}else{t.status='In progress';t.log.push([stamp(),'Reopened.','hot'])}},'Status changed');
+});
+function newTicket(title,where,cat,src){
+ const t={id:'T-'+(++seq),title:where?title+' ('+where+')':title,cat,pri:cat==='Water'||cat==='Electricity'?'High':'Normal',status:'New',owner:'Building manager',backup:'Portfolio manager',esc:0,opened:stamp(),ownedMin:0,cityRef:'',contractor:'',next:iso(new Date(NOW.getTime()+2*3600000)),checks:[['Urgency set',false],['Contractor or City logged',false],['Residents notified, next update set',false]],log:[[stamp(),'Reported by '+src+'. Auto-assigned to building manager.','']],updates:0};
+ tickets.unshift(t);sel=t.id;return t;
+}
+$('newBtn').addEventListener('click',()=>{newTicket('New problem reported at the desk','', 'Other','security');renderAll();toast('Ticket created and assigned')});
+$('repForm').addEventListener('submit',e=>{e.preventDefault();const t=newTicket($('rTitle').value.trim()||'Problem reported',$('rWhere').value.trim(),$('rCat').value,'resident via QR code');e.target.reset();renderAll();toast(t.id+' created, owner assigned')});
+
+function renderPhone(){
+ const open=tickets.filter(isOpen);const em=open.find(t=>t.pri==='Emergency')||open.find(t=>t.pri==='High');
+ $('phone').innerHTML=`<div class="sb"><span>09:00</span><span>The Iron Works</span></div>
+ ${em?`<div class="banner"><b>${esc(em.cat)}: being fixed</b>${esc(em.title)}</div>`:'<div class="banner ok"><b>All systems normal</b>No open emergencies.</div>'}
+ ${open.map(t=>{const u=[...t.log].reverse().find(l=>l[1].startsWith('Update to residents'))||t.log[t.log.length-1];return `<div class="rcard"><h3>${esc(t.title)}</h3><p><b>Owner:</b> ${esc(t.owner)} (managing agent)</p><p><b>Latest:</b> ${esc(u[1].replace('Update to residents: ',''))}</p><p class="note">${t.next?'Next update by '+fmt(t.next):''}</p></div>`}).join('')}
+ <p class="note">Your agent's brand here</p>`;
+}
+function renderTrustees(){
+ const all=tickets,res=all.filter(t=>!isOpen(t)),ups=all.reduce((a,t)=>a+t.updates,0),escs=all.reduce((a,t)=>a+t.esc,0);
+ const avgOwn=Math.round(all.reduce((a,t)=>a+t.ownedMin,0)/all.length);
+ $('tscore').innerHTML=[[all.length,'incidents logged'],[avgOwn+' min','average time to an owner'],[ups,'updates sent to residents'],[escs,'escalations']].map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+ $('trows').innerHTML=all.map(t=>`<tr><td data-l="Ticket">${esc(t.id)}</td><td data-l="Problem">${esc(t.title)}</td><td data-l="Status">${esc(t.status)}</td><td class="num" data-l="Owned in">${t.ownedMin} min</td><td class="num" data-l="Updates">${t.updates}</td><td class="num" data-l="Escalations">${t.esc}</td></tr>`).join('');
+ const k=tickets.find(t=>t.id==='T-1042');
+ $('report').textContent=k?`Incident report: ${k.title}\n\nOpened ${fmt(k.opened)}. Owner assigned in ${k.ownedMin} minutes after handover to backup. Logged with the City as an emergency, reference ${k.cityRef}. Contractor: ${k.contractor}.\n\n${k.log.map(l=>'• '+fmt(l[0])+': '+l[1]).join('\n')}\n\nUpdates sent to residents: ${k.updates}. Highest escalation: ${LADDER[k.esc]}.\nCause outside the building: City supply fault. Prevention: handover cover, emergency logging checklist, tank level checks.`:'';
+}
+$('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('report').textContent);toast('Report copied')}catch(e){toast('Copy not allowed here')}});
+
+const WAS=[['Fri 27 Nov','City maintenance lowers supply. Pumps go into safe mode.',''],['Sun 29 Nov','Water fails. Building manager away; no cover arranged.','hot'],['Sun 29 Nov','Fault logged wrongly. City treats it as non-urgent.','hot'],['Mon 30 Nov 12:04','Notice: log being amended. Tanks empty.',''],['Mon 30 Nov 12:17','Martin & East restore supply.','ok'],['Tue 1 Dec 13:07','Tanks at 50%, low pressure. Manager off duty.','hot'],['Wed 2 Dec 08:03','Portfolio manager emails the Mayor. Residents ask on WhatsApp what happened.','hot']];
+const WITH=[['Sun 07:10','Resident scans QR, reports no water. Ticket opens, building manager assigned.',''],['Sun 07:40','No response in 30 min. Backup takes over automatically.','hot'],['Sun 08:00','Checklist: no water to building = emergency. City reference checked.',''],['Sun 08:05','Status page live. Residents told what is known and when the next update comes.',''],['Sun 16:00','City not on site. Auto-escalated to senior management, then the councillor.','hot'],['Mon 12:17','Supply restored. Tanks monitored until full.','ok'],['Tue','Low pressure reopens the ticket the same hour. Contractor chased.',''],['Wed','Trustees receive the full record. No surprises.','ok']];
+const tl=a=>a.map(l=>`<li class="${l[2]}"><time>${esc(l[0])}</time>${esc(l[1])}</li>`).join('');
+$('was').innerHTML=tl(WAS);$('with').innerHTML=tl(WITH);
+$('score').innerHTML=[['1 owner','from the first report, with a backup'],['30 min','to a named owner, at most'],['Every 4 h','residents hear what is happening'],['1 record','trustees see everything']].map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+
+function renderAll(){renderList();renderDetail();renderPhone();renderTrustees()}
+const VIEWS=['replay','tickets','residents','trustees'];
+function route(){const h=(location.hash||'#replay').slice(1);const v=VIEWS.includes(h)?h:'replay';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'))}
+window.addEventListener('hashchange',route);
+renderAll();route();
+}
+</script>
+</body>
+</html>
